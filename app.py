@@ -17,14 +17,20 @@ from comparador.validaciones import (
     validar_par_archivos_presentes,
 )
 
-# Configuramos el registro de eventos (log) en un archivo local.
+# Configuramos el registro de eventos (log) en archivo local o consola si no hay permisos.
 # Nunca guardamos el contenido de los documentos, solo eventos y errores técnicos.
-logging.basicConfig(
-    filename="registro.log",
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(message)s",
-    encoding="utf-8",
-)
+try:
+    logging.basicConfig(
+        filename="registro.log",
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(message)s",
+        encoding="utf-8",
+    )
+except OSError:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(message)s",
+    )
 
 
 def crear_app() -> Flask:

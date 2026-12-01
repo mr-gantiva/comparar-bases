@@ -1,3 +1,12 @@
+---
+title: Comparar bases
+emoji: 📄
+colorFrom: green
+colorTo: gray
+sdk: docker
+app_port: 7860
+---
+
 # Comparar bases
 
 Aplicación local para comparar dos documentos Word (`.docx`) lado a lado sin subir archivos a internet.
