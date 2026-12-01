@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block titulo %}Resultado - Comparar bases{% endblock %}
+
+{% block clase_contenedor %}contenedor-ancho{% endblock %}
+
+{% block contenido %}
+<section class="cabecera-resultado">
+    <div class="fila-superior-resultado">
+        <div>
+            <h2>Resultado de la comparación</h2>
+            <p class="nombres-archivos">
+                <strong>Original:</strong> {{ nombre_original }}
+                &nbsp;|&nbsp;
+                <strong>A comparar:</strong> {{ nombre_nuevo }}
+            </p>
+        </div>
+        <div class="acciones-cabecera">
+            {% if not son_identicos %}
+            <button type="button" id="btn-descargar-informe" class="boton-primario boton-chico">
+                Descargar informe HTML
+            </button>
+            {% endif %}
+            <a href="{{ url_for('inicio') }}" class="boton-secundario">Nueva comparación</a>
+        </div>
+    </div>
+
+    <div class="resumen-grid">
+        <div class="dato-resumen">
+            <span class="valor-resumen">{{ resultado.resumen.similitud_porcentaje }}%</span>
+            <span class="etiqueta-resumen">similitud</span>
+        </div>
+        <div class="dato-resumen">
+            <span class="valor-resumen">{{ resultado.resumen.parrafos_modificados }}</span>
+            <span class="etiqueta-resumen">modificados</span>
+        </div>
+        <div class="dato-resumen">
+            <span class="valor-resumen">{{ resultado.resumen.parrafos_eliminados }}</span>
+            <span class="etiqueta-resumen">eliminados</span>
+        </div>
+        <div class="dato-resumen">
+            <span class="valor-resumen">{{ resultado.resumen.parrafos_agregados }}</span>
+            <span class="etiqueta-resumen">agregados</span>
+        </div>
+        <div class="dato-resumen">
+            <span class="valor-resumen">−{{ resultado.resumen.palabras_eliminadas }} / +{{ resultado.resumen.palabras_agregadas }}</span>
+            <span class="etiqueta-resumen">palabras</span>
+        </div>
+    </div>
+</section>
+
+{% if son_identicos %}
+<section class="tarjeta-identicos">
+    <h3>Los documentos son idénticos</h3>
+    <p>No se encontraron diferencias de texto entre ambos archivos.</p>
+</section>
+{% else %}
+<section class="barra-herramientas">
+    <div class="leyenda">
+        <span class="item-leyenda"><del class="texto-eliminado">Texto eliminado</del></span>
+        <span class="item-leyenda"><ins class="texto-agregado">Texto agregado</ins></span>
+        <span class="item-leyenda"><span class="muestra-vacia"></span> Bloque sin equivalente</span>
+    </div>
+
+    <div class="navegacion-cambios">
+        <label class="opcion-casilla">
+            <input type="checkbox" id="chk-solo-cambios">
+            <span>Mostrar solo cambios</span>
+        </label>
+        <button type="button" id="btn-anterior" class="boton-navegacion">◀ Cambio anterior</button>
+        <span id="contador-cambios" class="contador-cambios">0 cambios</span>
+        <button type="button" id="btn-siguiente" class="boton-navegacion">Cambio siguiente ▶</button>
+    </div>
+</section>
+
+<!-- Pantalla de carga visible hasta que las filas estén alineadas y listas para revisar -->
+<div id="pantalla-carga-resultado" class="pantalla-carga" role="status" aria-live="polite">
+    <div class="tarjeta-carga">
+        <div class="spinner-carga" aria-hidden="true"></div>
+        <h3>Preparando vista comparada…</h3>
+        <p>Alineando párrafos para que puedas revisar el documento completo.</p>
+    </div>
+</div>
+
+<div id="contenedor-comparacion" class="contenido-pendiente">
+<section class="cabecera-columnas">
+    <div class="titulo-columna">Original: {{ nombre_original }}</div>
+    <div class="titulo-columna">A comparar: {{ nombre_nuevo }}</div>
+</section>
+
+<section class="contenedor-dividido">
+    <!-- Columna izquierda: documento original -->
+    <div id="panel-original" class="panel-documento">
+        {% for fila in resultado.filas %}
+        <div
+            class="celda-fila {% if fila.tipo == 'agregado' %}celda-vacia{% endif %} {% if fila.tipo != 'igual' %}es-cambio{% endif %}"
+            data-fila="{{ loop.index0 }}"
+        >
+            {% if fila.num_original is not none %}
+            <span class="num-parrafo">#{{ fila.num_original }}</span>
+            {% endif %}
+            <span class="contenido-celda">{%- for texto, estado in fila.segmentos_original -%}{%- if estado == 'eliminado' -%}<del class="texto-eliminado">{{ texto }}</del>{%- else -%}{{ texto }}{%- endif -%}{%- endfor -%}</span>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Columna derecha: documento a comparar -->
+    <div id="panel-nuevo" class="panel-documento">
+        {% for fila in resultado.filas %}
+        <div
+            class="celda-fila {% if fila.tipo == 'eliminado' %}celda-vacia{% endif %} {% if fila.tipo != 'igual' %}es-cambio{% endif %}"
+            data-fila="{{ loop.index0 }}"
+        >
+            {% if fila.num_nuevo is not none %}
+            <span class="num-parrafo">#{{ fila.num_nuevo }}</span>
+            {% endif %}
+            <span class="contenido-celda">{%- for texto, estado in fila.segmentos_nuevo -%}{%- if estado == 'agregado' -%}<ins class="texto-agregado">{{ texto }}</ins>{%- else -%}{{ texto }}{%- endif -%}{%- endfor -%}</span>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+</div>
+
+<script src="{{ url_for('static', filename='resultado.js') }}"></script>
+{% endif %}
+{% endblock %}

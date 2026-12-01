@@ -1,0 +1,16 @@
+# Entorno virtual de Python (cada computador o servidor crea el suyo)
+venv/
+.venv/
+
+# Archivos compilados y caché de Python / pytest
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Registros locales de ejecución
+registro.log
+
+# Archivos del sistema operativo o editor
+.DS_Store
+Thumbs.db
+.vscode/

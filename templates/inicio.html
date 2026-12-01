@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block titulo %}Inicio - Comparar bases{% endblock %}
+
+{% block contenido %}
+<section class="tarjeta-inicio">
+    <h2>Subir documentos para comparar</h2>
+    <p class="texto-secundario">
+        Tus archivos se procesan únicamente en este computador y nunca se suben a internet.
+    </p>
+
+    {% if error %}
+    <div class="alerta-error" role="alert">
+        {{ error }}
+    </div>
+    {% endif %}
+
+    <form id="formulario-comparar" action="{{ url_for('comparar') }}" method="post" enctype="multipart/form-data">
+        <div class="rejilla-carga">
+            <!-- Zona 1: Documento original -->
+            <label class="zona-carga" id="zona-original" for="archivo_original">
+                <span class="zona-titulo">Documento original</span>
+                <span class="zona-instruccion">Haz clic aquí o arrastra un archivo .docx</span>
+                <span class="zona-archivo" id="info-original">Ningún archivo seleccionado</span>
+                <input
+                    type="file"
+                    id="archivo_original"
+                    name="archivo_original"
+                    accept=".docx"
+                    class="input-oculto"
+                >
+            </label>
+
+            <!-- Zona 2: Documento a comparar -->
+            <label class="zona-carga" id="zona-comparar" for="archivo_comparar">
+                <span class="zona-titulo">Documento a comparar</span>
+                <span class="zona-instruccion">Haz clic aquí o arrastra un archivo .docx</span>
+                <span class="zona-archivo" id="info-comparar">Ningún archivo seleccionado</span>
+                <input
+                    type="file"
+                    id="archivo_comparar"
+                    name="archivo_comparar"
+                    accept=".docx"
+                    class="input-oculto"
+                >
+            </label>
+        </div>
+
+        <div class="opciones-comparacion">
+            <label class="opcion-casilla">
+                <input type="checkbox" name="ignorar_mayusculas">
+                <span>Ignorar mayúsculas/minúsculas</span>
+            </label>
+            <label class="opcion-casilla">
+                <input type="checkbox" name="ignorar_espacios">
+                <span>Ignorar espacios extra (varios espacios = uno; ignora espacios al inicio/fin)</span>
+            </label>
+        </div>
+
+        <div class="acciones-formulario">
+            <button type="submit" id="btn-comparar" class="boton-primario" disabled>
+                Comparar
+            </button>
+        </div>
+    </form>
+</section>
+
+<!-- Pantalla de carga que cubre la vista mientras el servidor procesa los Word -->
+<div id="pantalla-carga" class="pantalla-carga oculto" role="status" aria-live="polite">
+    <div class="tarjeta-carga">
+        <div class="spinner-carga" aria-hidden="true"></div>
+        <h3>Analizando documentos…</h3>
+        <p>Estamos leyendo y comparando ambos archivos Word. El resultado aparecerá cuando esté listo para revisar.</p>
+    </div>
+</div>
+
+<script>
+    // Configura la selección por clic y arrastrar/soltar para cada zona de carga
+    (function () {
+        const inputOrig = document.getElementById("archivo_original");
+        const inputComp = document.getElementById("archivo_comparar");
+        const boton = document.getElementById("btn-comparar");
+        const formulario = document.getElementById("formulario-comparar");
+        const pantallaCarga = document.getElementById("pantalla-carga");
+
+        function formatearTamano(bytes) {
+            if (bytes < 1024) return bytes + " B";
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+            return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+        }
+
+        function actualizarEstadoBoton() {
+            const ambosListos = inputOrig.files.length > 0 && inputComp.files.length > 0;
+            boton.disabled = !ambosListos;
+        }
+
+        function conectarZona(idZona, input, idInfo) {
+            const zona = document.getElementById(idZona);
+            const info = document.getElementById(idInfo);
+
+            function mostrarArchivo() {
+                if (input.files.length > 0) {
+                    const archivo = input.files[0];
+                    info.textContent = archivo.name + " (" + formatearTamano(archivo.size) + ")";
+                    zona.classList.add("cargada");
+                } else {
+                    info.textContent = "Ningún archivo seleccionado";
+                    zona.classList.remove("cargada");
+                }
+                actualizarEstadoBoton();
+            }
+
+            input.addEventListener("change", mostrarArchivo);
+
+            zona.addEventListener("dragover", function (evento) {
+                evento.preventDefault();
+                zona.classList.add("arrastrando");
+            });
+
+            zona.addEventListener("dragleave", function () {
+                zona.classList.remove("arrastrando");
+            });
+
+            zona.addEventListener("drop", function (evento) {
+                evento.preventDefault();
+                zona.classList.remove("arrastrando");
+                if (evento.dataTransfer.files.length > 0) {
+                    input.files = evento.dataTransfer.files;
+                    mostrarArchivo();
+                }
+            });
+        }
+
+        conectarZona("zona-original", inputOrig, "info-original");
+        conectarZona("zona-comparar", inputComp, "info-comparar");
+
+        // Bloqueamos el botón y mostramos la pantalla de carga hasta que termine el proceso
+        formulario.addEventListener("submit", function () {
+            boton.disabled = true;
+            pantallaCarga.classList.remove("oculto");
+        });
+    })();
+</script>
+{% endblock %}

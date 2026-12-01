@@ -1,0 +1,7 @@
+# Dependencias del proyecto "Comparar bases" con versiones fijas
+# para asegurar que funcione igual en cualquier computador.
+Flask==3.1.0
+python-docx==1.1.2
+pytest==8.3.4
+# Servidor WSGI usado al publicar la app en la web (por ejemplo en Render)
+gunicorn==23.0.0

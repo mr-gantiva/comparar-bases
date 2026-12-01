@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block titulo %}Comparar bases{% endblock %}</title>
+    <!-- Cargamos la hoja de estilos desde la carpeta static -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='estilos.css') }}">
+</head>
+<body>
+    <header class="cabecera">
+        <div class="cabecera-interior">
+            <span class="titulo-app">Comparar bases</span>
+            <span class="subtitulo-app">Revisión local de documentos Word (.docx)</span>
+        </div>
+    </header>
+
+    <main class="{% block clase_contenedor %}contenedor{% endblock %} contenido-principal">
+        <!-- Aquí cada página hija insertará su contenido -->
+        {% block contenido %}{% endblock %}
+    </main>
+</body>
+</html>
