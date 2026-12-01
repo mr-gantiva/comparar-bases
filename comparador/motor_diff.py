@@ -20,6 +20,23 @@ PATRON_TOKENS = re.compile(r"\w+|\s+|[^\w\s]", re.UNICODE)
 # Expresión regular para contar cuántas palabras reales (no espacios ni puntuación) cambiaron
 PATRON_PALABRA = re.compile(r"\w+", re.UNICODE)
 
+# Cuántos párrafos "hacia abajo" revisamos al buscar la pareja de un párrafo modificado.
+# Sin este límite, se comparaba cada párrafo contra TODOS los demás (n × m comparaciones),
+# y con secciones grandes muy editadas la comparación podía tardar minutos
+# (en Render gratuito superaba el timeout de gunicorn → "Internal Server Error").
+# Con la ventana, el trabajo crece de forma lineal: n × 25 comparaciones como máximo.
+VENTANA_EMPAREJAMIENTO = 25
+
+
+def _palabras_para_similitud(texto: str) -> list[str]:
+    """
+    Divide un texto en palabras y signos (sin espacios) para medir similitud.
+
+    Comparar listas de palabras es mucho más rápido que comparar letra por letra,
+    y para decidir "¿estos dos párrafos son el mismo, editado?" es igual de útil.
+    """
+    return [token for token in PATRON_TOKENS.findall(texto) if not token.isspace()]
+
 
 @dataclass(frozen=True)
 class FilaComparacion:
@@ -199,16 +216,24 @@ def _procesar_bloque_reemplazado(
     usados_nuevo: set[int] = set()
     emparejamientos: dict[int, int] = {}
 
+    # Preparamos una sola vez las palabras de cada párrafo nuevo (evita repetir trabajo)
+    palabras_nuevo = [_palabras_para_similitud(texto) for texto in norm_nuevo_slice]
+
+    # Las parejas deben respetar el orden del documento: si el párrafo original 5
+    # se emparejó con el nuevo 8, el original 6 solo puede emparejarse del 9 en adelante.
+    inicio_busqueda = 0
+
     # Buscamos para cada párrafo original el párrafo nuevo más parecido (mínimo 50%)
     for idx_o, texto_o in enumerate(norm_orig_slice):
         mejor_idx = -1
         mejor_ratio = 0.5
-        # Fijamos texto_o como seq2 para que difflib reutilice su índice interno en cada vuelta
-        matcher_par = SequenceMatcher(None, "", texto_o, autojunk=False)
-        for idx_n, texto_n in enumerate(norm_nuevo_slice):
-            if idx_n in usados_nuevo:
-                continue
-            matcher_par.set_seq1(texto_n)
+        # Fijamos el párrafo original como seq2 para que difflib reutilice su índice interno
+        matcher_par = SequenceMatcher(
+            None, [], _palabras_para_similitud(texto_o), autojunk=False
+        )
+        fin_busqueda = min(len(norm_nuevo_slice), inicio_busqueda + VENTANA_EMPAREJAMIENTO)
+        for idx_n in range(inicio_busqueda, fin_busqueda):
+            matcher_par.set_seq1(palabras_nuevo[idx_n])
             # Descartamos rápido pares que matemáticamente no pueden superar mejor_ratio
             if matcher_par.real_quick_ratio() < mejor_ratio:
                 continue
@@ -221,6 +246,7 @@ def _procesar_bloque_reemplazado(
         if mejor_idx != -1:
             emparejamientos[idx_o] = mejor_idx
             usados_nuevo.add(mejor_idx)
+            inicio_busqueda = mejor_idx + 1
 
     siguiente_nuevo = 0
     for idx_o, b_orig in enumerate(orig_slice):

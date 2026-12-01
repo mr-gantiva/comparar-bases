@@ -132,3 +132,39 @@ def test_rendimiento_dos_mil_parrafos() -> None:
 
     assert duracion < 5.0
     assert resultado.resumen.parrafos_modificados == 20
+
+
+def test_rendimiento_seccion_muy_editada_con_distinta_cantidad() -> None:
+    """
+    Prueba de regresión del error "Internal Server Error" en Render.
+
+    Caso difícil: una sección grande muy reescrita, donde además cada versión
+    tiene distinta cantidad de párrafos. Antes se comparaba cada párrafo contra
+    todos los demás (400 párrafos ≈ 26 s en un PC; en Render superaba el timeout).
+    Con la ventana de emparejamiento debe tardar muy poco.
+    """
+    import random
+
+    generador = random.Random(1)  # semilla fija: la prueba siempre usa los mismos textos
+    vocabulario = (
+        "el la de que en los las por para con una oferente plazo garantía "
+        "contrato bases licitación monto"
+    ).split()
+
+    def frase() -> str:
+        return " ".join(generador.choice(vocabulario) for _ in range(generador.randint(3, 40)))
+
+    original = _bloques([frase() for _ in range(400)])
+    nuevo = _bloques([frase() for _ in range(390)])
+
+    inicio = time.perf_counter()
+    resultado = comparar_documentos(original, nuevo)
+    duracion = time.perf_counter() - inicio
+
+    # Margen amplio para computadores lentos; antes del arreglo tardaba ~26 s.
+    assert duracion < 5.0
+    # Todos los párrafos deben aparecer en el resultado (ninguno se pierde)
+    nums_original = {f.num_original for f in resultado.filas if f.num_original is not None}
+    nums_nuevo = {f.num_nuevo for f in resultado.filas if f.num_nuevo is not None}
+    assert len(nums_original) == 400
+    assert len(nums_nuevo) == 390

@@ -137,7 +137,24 @@ def crear_app() -> Flask:
 app = crear_app()
 
 if __name__ == "__main__":
-    # Usamos host="127.0.0.1" para que solo sea accesible desde este computador
-    # y debug=False por seguridad al usarla en el día a día.
-    logging.info("Iniciando servidor local en http://127.0.0.1:5000")
-    app.run(host="127.0.0.1", port=5000, debug=False)
+    import os
+
+    # ¿Desde dónde se puede abrir la app?
+    # - Por defecto usamos "127.0.0.1": SOLO este computador puede abrirla (lo más seguro).
+    # - Si el archivo "iniciar_red.bat" define la variable COMPARAR_HOST="0.0.0.0",
+    #   el servidor escucha en todas las tarjetas de red, y otros computadores
+    #   de la MISMA red (misma oficina / mismo wifi) pueden entrar con la IP de este equipo.
+    host = os.environ.get("COMPARAR_HOST", "127.0.0.1")
+
+    # El puerto también se puede cambiar con COMPARAR_PUERTO (por defecto 5000).
+    # Validamos que sea un número para no arrancar con un valor inválido.
+    texto_puerto = os.environ.get("COMPARAR_PUERTO", "5000")
+    if not texto_puerto.isdigit():
+        logging.warning("COMPARAR_PUERTO inválido (%s); se usará 5000.", texto_puerto)
+        texto_puerto = "5000"
+    puerto = int(texto_puerto)
+
+    # debug=False siempre: el modo debug permite ejecutar código desde el navegador,
+    # lo que sería peligroso si otros computadores pueden acceder.
+    logging.info("Iniciando servidor en http://%s:%s", host, puerto)
+    app.run(host=host, port=puerto, debug=False)
