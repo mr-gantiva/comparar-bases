@@ -203,10 +203,18 @@ def _procesar_bloque_reemplazado(
     for idx_o, texto_o in enumerate(norm_orig_slice):
         mejor_idx = -1
         mejor_ratio = 0.5
+        # Fijamos texto_o como seq2 para que difflib reutilice su índice interno en cada vuelta
+        matcher_par = SequenceMatcher(None, "", texto_o, autojunk=False)
         for idx_n, texto_n in enumerate(norm_nuevo_slice):
             if idx_n in usados_nuevo:
                 continue
-            ratio = SequenceMatcher(None, texto_o, texto_n, autojunk=False).ratio()
+            matcher_par.set_seq1(texto_n)
+            # Descartamos rápido pares que matemáticamente no pueden superar mejor_ratio
+            if matcher_par.real_quick_ratio() < mejor_ratio:
+                continue
+            if matcher_par.quick_ratio() < mejor_ratio:
+                continue
+            ratio = matcher_par.ratio()
             if ratio >= mejor_ratio:
                 mejor_ratio = ratio
                 mejor_idx = idx_n
